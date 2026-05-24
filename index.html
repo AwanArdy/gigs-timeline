@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Band Tour Timeline 2026</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent-color: #38bdf8;
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --border-color: #334155;
+            --grid-line: #1e293b;
+            --month-width: 200px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.5;
+            padding: 2rem;
+        }
+
+        header {
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(to right, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1rem;
+        }
+
+        /* Filters Panel */
+        .filters {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 2.5rem;
+            flex-wrap: wrap;
+            background: #020617; /* distinct panel background */
+            padding: 1.5rem;
+            border-radius: 1rem;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.3);
+        }
+
+        select, input {
+            background: var(--card-bg);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            outline: none;
+            cursor: pointer;
+            min-width: 150px;
+        }
+
+        select:focus, input:focus {
+            border-color: var(--accent-color);
+        }
+
+        /* Timeline Container */
+        .timeline-wrapper {
+            overflow-x: auto;
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            background: #020617;
+            position: relative;
+            scroll-behavior: smooth;
+        }
+
+        .timeline-grid {
+            display: grid;
+            position: relative;
+            min-width: max-content;
+        }
+
+        /* Header Row (Months) */
+        .timeline-header {
+            display: grid;
+            grid-template-columns: 150px repeat(7, var(--month-width));
+            background: var(--card-bg);
+            border-bottom: 2px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            /* Match the padding of the grid so the background covers the extra scroll space */
+            padding-right: 250px;
+        }
+
+        .header-cell {
+            padding: 1rem;
+            text-align: center;
+            font-weight: 600;
+            border-right: 1px solid var(--border-color);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-dim);
+        }
+
+        .header-cell.band-col {
+            position: sticky;
+            left: 0;
+            background: var(--card-bg);
+            z-index: 11;
+            border-right: 2px solid var(--border-color);
+        }
+
+        /* Band Rows */
+        .band-row {
+            display: grid;
+            grid-template-columns: 150px repeat(7, var(--month-width));
+            border-bottom: 1px solid var(--grid-line);
+            min-height: 80px;
+            position: relative;
+            /* Extra padding right to handle late-December items */
+            padding-right: 250px;
+        }
+
+        .band-name {
+            position: sticky;
+            left: 0;
+            background: #0f172a;
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            font-weight: 700;
+            z-index: 5;
+            border-right: 2px solid var(--border-color);
+        }
+
+        .band-genre {
+            display: block;
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            font-weight: 400;
+        }
+
+        /* Tour Events Container */
+        .events-container {
+            grid-column: 2 / span 7;
+            position: relative;
+            height: 100%;
+            /* Subtle grid lines for roughly every week (approx 50px) */
+            background-image: repeating-linear-gradient(
+                to right, 
+                transparent, 
+                transparent 49px, 
+                var(--border-color) 49px, 
+                transparent 50px
+            );
+        }
+
+        .tour-event {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--accent-color);
+            color: #000;
+            padding: 0.5rem 1.25rem; /* Increased horizontal padding */
+            border-radius: 2rem;     /* Pill shape */
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;     /* Ensure text stays on one line */
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+            z-index: 2;
+        }
+
+        .tour-event:hover {
+            filter: brightness(1.1);
+            scale: 1.05;
+            z-index: 10;
+        }
+
+        /* Modal */
+        dialog {
+            margin: auto;
+            border: none;
+            border-radius: 1rem;
+            padding: 2rem;
+            background: var(--card-bg);
+            color: var(--text-main);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            max-width: 400px;
+            width: 90%;
+        }
+
+        dialog::backdrop {
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-header {
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-header h2 {
+            font-size: 1.5rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .modal-info {
+            display: grid;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .info-item label {
+            display: block;
+            color: var(--text-dim);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            margin-bottom: 0.25rem;
+        }
+
+        .buy-btn {
+            display: block;
+            width: 100%;
+            background: var(--accent-color);
+            color: #000;
+            text-align: center;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            text-decoration: none;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .close-btn {
+            display: block;
+            width: 100%;
+            background: transparent;
+            color: var(--text-dim);
+            border: 1px solid var(--border-color);
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+        }
+
+        /* Colors based on Genre */
+        .event-rock { background: #f87171; }
+        .event-jazz { background: #fbbf24; }
+        .event-pop { background: #c084fc; }
+        .event-indie { background: #4ade80; }
+        .event-metal { background: #94a3b8; color: #fff; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>BAND TOUR TIMELINE 2026</h1>
+        <p style="color: var(--text-dim)">Track your favorite bands across Japan</p>
+    </header>
+
+    <div class="filters">
+        <input type="text" id="searchFilter" placeholder="Search band name...">
+        <select id="cityFilter">
+            <option value="all">All Cities</option>
+            <option value="Tokyo">Tokyo</option>
+            <option value="Kyoto">Kyoto</option>
+            <option value="Osaka">Osaka</option>
+            <option value="Yokohama">Yokohama</option>
+        </select>
+
+        <select id="genreFilter">
+            <option value="all">All Genres</option>
+            <option value="Rock">Rock</option>
+            <option value="Jazz">Jazz</option>
+            <option value="Pop">Pop</option>
+            <option value="Indie">Indie</option>
+            <option value="Metal">Metal</option>
+        </select>
+    </div>
+
+    <div class="timeline-wrapper">
+        <div class="timeline-grid" id="timelineGrid">
+            <!-- Header generated by JS -->
+            <div class="timeline-header" id="timelineHeader">
+                <div class="header-cell band-col">Band</div>
+                <!-- Months will be injected here -->
+            </div>
+            <!-- Rows generated by JS -->
+        </div>
+    </div>
+
+    <dialog id="detailsModal">
+        <div class="modal-header">
+            <h2 id="modalBandName">Band Name</h2>
+            <p id="modalGenre" style="color: var(--accent-color)">Genre</p>
+        </div>
+        <div class="modal-info">
+            <div class="info-item">
+                <label>Date</label>
+                <div id="modalDate">June 15, 2026</div>
+            </div>
+            <div class="info-item">
+                <label>Venue</label>
+                <div id="modalVenue">Zepp Tokyo</div>
+            </div>
+            <div class="info-item">
+                <label>Price</label>
+                <div id="modalPrice">¥8,500</div>
+            </div>
+        </div>
+        <a href="#" class="buy-btn">Buy Tickets Now</a>
+        <button class="close-btn" onclick="document.getElementById('detailsModal').close()">Close</button>
+    </dialog>
+
+    <script>
+        const bands = [
+            {
+                name: "Neon Samurai",
+                genre: "Rock",
+                tours: [
+                    { city: "Tokyo", date: "2026-06-05", venue: "Budokan", price: "¥9,000" },
+                    { city: "Osaka", date: "2026-07-12", venue: "Osaka-jo Hall", price: "¥8,500" },
+                    { city: "Kyoto", date: "2026-09-20", venue: "Rohm Theatre", price: "¥7,500" }
+                ]
+            },
+            {
+                name: "Cherry Blossom",
+                genre: "Pop",
+                tours: [
+                    { city: "Kyoto", date: "2026-06-15", venue: "Kyoto MUSE", price: "¥5,000" },
+                    { city: "Tokyo", date: "2026-08-01", venue: "Yoyogi Stadium", price: "¥12,000" }
+                ]
+            },
+            {
+                name: "Electric Unagi",
+                genre: "Indie",
+                tours: [
+                    { city: "Tokyo", date: "2026-07-22", venue: "Shimokitazawa Shelter", price: "¥3,500" },
+                    { city: "Yokohama", date: "2026-10-10", venue: "Bay Hall", price: "¥4,500" },
+                    { city: "Osaka", date: "2026-11-05", venue: "Big Cat", price: "¥4,000" }
+                ]
+            },
+            {
+                name: "Midnight Ramen",
+                genre: "Jazz",
+                tours: [
+                    { city: "Osaka", date: "2026-06-28", venue: "Blue Note Osaka", price: "¥10,000" },
+                    { city: "Tokyo", date: "2026-09-15", venue: "Blue Note Tokyo", price: "¥11,000" }
+                ]
+            },
+            {
+                name: "Iron Shogun",
+                genre: "Metal",
+                tours: [
+                    { city: "Tokyo", date: "2026-10-31", venue: "Makuhari Messe", price: "¥15,000" },
+                    { city: "Osaka", date: "2026-12-15", venue: "Intex Osaka", price: "¥14,000" }
+                ]
+            }
+        ];
+
+        const months = ["June", "July", "August", "September", "October", "November", "December"];
+        const startDate = new Date("2026-06-01");
+        const monthWidth = 200;
+
+        function init() {
+            renderHeader();
+            renderTimeline();
+            
+            document.getElementById('cityFilter').addEventListener('change', renderTimeline);
+            document.getElementById('genreFilter').addEventListener('change', renderTimeline);
+            document.getElementById('searchFilter').addEventListener('input', renderTimeline);
+        }
+
+        function renderHeader() {
+            const header = document.getElementById('timelineHeader');
+            months.forEach(m => {
+                const div = document.createElement('div');
+                div.className = 'header-cell';
+                div.textContent = m;
+                header.appendChild(div);
+            });
+        }
+
+        function getPosition(dateStr) {
+            const date = new Date(dateStr);
+            const diffTime = Math.abs(date - startDate);
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            
+            // Approximate position: each month is roughly 30.41 days
+            return (diffDays * (monthWidth / 30.41)); 
+        }
+
+        function renderTimeline() {
+            const grid = document.getElementById('timelineGrid');
+            const cityValue = document.getElementById('cityFilter').value;
+            const genreValue = document.getElementById('genreFilter').value;
+            const searchValue = document.getElementById('searchFilter').value.toLowerCase();
+
+            // Clear previous rows
+            const rows = grid.querySelectorAll('.band-row');
+            rows.forEach(r => r.remove());
+
+            bands.forEach(band => {
+                // Filter by Search
+                if (searchValue && !band.name.toLowerCase().includes(searchValue)) return;
+
+                // Filter by Genre
+                if (genreValue !== 'all' && band.genre !== genreValue) return;
+
+                // Filter by City (check if band has any tour in that city)
+                const filteredTours = band.tours.filter(t => 
+                    (cityValue === 'all' || t.city === cityValue)
+                );
+
+                if (filteredTours.length === 0 && cityValue !== 'all') return;
+
+                const row = document.createElement('div');
+                row.className = 'band-row';
+                
+                const nameCell = document.createElement('div');
+                nameCell.className = 'band-name';
+                nameCell.innerHTML = `<div>${band.name}<span class="band-genre">${band.genre}</span></div>`;
+                row.appendChild(nameCell);
+
+                const eventsContainer = document.createElement('div');
+                eventsContainer.className = 'events-container';
+
+                band.tours.forEach(tour => {
+                    // Even if band matches genre, individual tour must match city if filtered
+                    if (cityValue !== 'all' && tour.city !== cityValue) return;
+
+                    const eventDate = new Date(tour.date);
+                    const dateText = `${eventDate.getDate()} ${eventDate.toLocaleString('en-US', { month: 'short' })}`;
+
+                    const eventEl = document.createElement('div');
+                    eventEl.className = `tour-event event-${band.genre.toLowerCase()}`;
+                    eventEl.textContent = `${dateText} - ${tour.city}: ${tour.venue}`;
+                    
+                    const leftPos = getPosition(tour.date);
+                    eventEl.style.left = `${leftPos}px`;
+                    
+                    eventEl.onclick = () => showDetails(band, tour);
+                    
+                    eventsContainer.appendChild(eventEl);
+                });
+
+                row.appendChild(eventsContainer);
+                grid.appendChild(row);
+            });
+        }
+
+        function showDetails(band, tour) {
+            const modal = document.getElementById('detailsModal');
+            document.getElementById('modalBandName').textContent = band.name;
+            document.getElementById('modalGenre').textContent = band.genre;
+            document.getElementById('modalDate').textContent = new Date(tour.date).toLocaleDateString('en-US', { 
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+            });
+            document.getElementById('modalVenue').textContent = `${tour.venue}, ${tour.city}`;
+            document.getElementById('modalPrice').textContent = tour.price;
+            
+            modal.showModal();
+        }
+
+        init();
+    </script>
+</body>
+</html>
